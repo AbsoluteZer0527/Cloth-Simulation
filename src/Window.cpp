@@ -12,7 +12,8 @@ const char* Window::windowTitle = "Model Environment";
 // Camera Properties
 Camera* Cam;
 
-Cube* Window::cube = nullptr;
+// Cube* Window::cube = nullptr;
+Cloth* Window::cloth = nullptr;
 
 // Interaction Variables
 bool LeftDown, RightDown;
@@ -37,16 +38,19 @@ bool Window::initializeProgram() {
 
 bool Window::initializeObjects() {
     // Create a cube
-    cube = new Cube();
-    
-    cube = new Cube(glm::vec3(-1, 0, -2), glm::vec3(1, 1, 1));
-
+    // cube = new Cube();
+    // cube = new Cube(glm::vec3(-1, 0, -2), glm::vec3(1, 1, 1));
+    cloth = new Cloth();
+    cloth->Init(10, 10, 0.3f);
+    Cam->SetDistance(8.0f);
+    Cam->SetIncline(-20.0f);
     return true;
 }
 
 void Window::cleanUp() {
     // Deallcoate the objects.
-    delete cube;
+    // delete cube;
+    delete cloth;
     // Delete the shader program.
     glDeleteProgram(shaderProgram);
 }
@@ -108,6 +112,17 @@ void Window::resizeCallback(GLFWwindow* window, int width, int height) {
 void Window::idleCallback() {
     // Perform any updates as necessary.
     Cam->Update();
+
+    static double lastTime = 0.0;
+    double currentTime = glfwGetTime();
+    float deltaTime = (lastTime == 0.0) ? 0.016f : (float)(currentTime - lastTime);
+    lastTime = currentTime;
+
+    // Clamp deltaTime so resize window wont explode it.
+    deltaTime = glm::min(deltaTime, 0.05f);
+    
+    cloth->Update(deltaTime);
+
 }
 
 void Window::displayCallback(GLFWwindow* window) {
@@ -127,8 +142,9 @@ void Window::displayCallback(GLFWwindow* window) {
     glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_color);
 
     // Render the object.
-    cube->draw(Cam->GetViewProjectMtx(), Window::shaderProgram);
-    
+    // cube->draw(Cam->GetViewProjectMtx(), Window::shaderProgram);
+    cloth->Draw(Cam->GetViewProjectMtx(), Window::shaderProgram);
+
     // Start the Dear ImGui frame
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -136,12 +152,10 @@ void Window::displayCallback(GLFWwindow* window) {
 
     // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
     //ImGui::ShowDemoWindow();
-	ImGui::Begin("ImGui Window");
-
-    static ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
-
+	ImGui::Begin("Cloth Controls");
+    // static ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+    cloth->DrawImGui();
     //ImGui::ColorPicker3("color", (float*)&cube->color);
-    
     ImGui::End();
 
     // Rendering
@@ -170,7 +184,8 @@ void Window::keyCallback(GLFWwindow* window, int key, int scancode, int action, 
      */
 
     // Check for a key press.
-    if (action == GLFW_PRESS) {
+    if (action == GLFW_PRESS || action == GLFW_REPEAT ) {
+        float step = 0.1f;
         switch (key) {
             case GLFW_KEY_ESCAPE:
                 // Close the window. This causes the program to also terminate.
@@ -180,6 +195,14 @@ void Window::keyCallback(GLFWwindow* window, int key, int scancode, int action, 
             case GLFW_KEY_R:
                 resetCamera();
                 break;
+
+            // Move fixed particles
+            case GLFW_KEY_W: cloth->fixedPointDelta += glm::vec3( 0,  step, 0); break;
+            case GLFW_KEY_S: cloth->fixedPointDelta += glm::vec3( 0, -step, 0); break;
+            case GLFW_KEY_A: cloth->fixedPointDelta += glm::vec3(-step, 0,  0); break;
+            case GLFW_KEY_D: cloth->fixedPointDelta += glm::vec3( step, 0,  0); break;
+            case GLFW_KEY_Q: cloth->fixedPointDelta += glm::vec3( 0,  0, -step); break;
+            case GLFW_KEY_E: cloth->fixedPointDelta += glm::vec3( 0,  0,  step); break;
 
             default:
                 break;

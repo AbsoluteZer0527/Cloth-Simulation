@@ -18,6 +18,10 @@ set(
     src/imgui_tables.cpp
     src/imgui_impl_glfw
     src/imgui_impl_opengl3.cpp
+    src/Cloth.cpp          
+    src/Particle.cpp       
+    src/SpringDamper.cpp   
+    src/Triangle.cpp
 )
 
 # Add header files
